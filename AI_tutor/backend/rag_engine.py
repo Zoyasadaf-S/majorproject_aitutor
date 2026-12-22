@@ -7,17 +7,17 @@ import sqlite3
 import uuid
 import logging
 import sys
+import threading
 
 # PDF, DOCX, PPTX libraries
 _PYMUPDF_IMPORT_ERROR = None
 try:
+    # Import the actual package; an unrelated package named `fitz` can be
+    # installed and does not provide the PyMuPDF API.
     import pymupdf as fitz
-except ImportError:
-    try:
-        import fitz
-    except ImportError as exc:
-        fitz = None
-        _PYMUPDF_IMPORT_ERROR = exc
+except (ImportError, OSError) as exc:
+    fitz = None
+    _PYMUPDF_IMPORT_ERROR = exc
 
 try:
     import docx
@@ -37,6 +37,8 @@ except ImportError:
 _EASYOCR_READER = None
 
 _EMBEDDING_MODEL = None
+_EMBEDDING_LOAD_FAILED = False
+_EMBEDDING_LOCK = threading.Lock()
 _EMBEDDING_MODEL_NAME = "all-MiniLM-L6-v2"
 logger = logging.getLogger(__name__)
 
@@ -102,8 +104,14 @@ def extract_text_from_image(image_bytes: bytes) -> str:
 # First init_rag_db removed — single definition at line ~290
 
 def get_embedding_model():
-    global _EMBEDDING_MODEL
-    if _EMBEDDING_MODEL is None:
+    global _EMBEDDING_MODEL, _EMBEDDING_LOAD_FAILED
+    if _EMBEDDING_MODEL is not None or _EMBEDDING_LOAD_FAILED:
+        return _EMBEDDING_MODEL
+    # Uploads may run concurrently. Load once, and use the existing local
+    # fallback after a failure rather than retrying on every upload/query.
+    with _EMBEDDING_LOCK:
+        if _EMBEDDING_MODEL is not None or _EMBEDDING_LOAD_FAILED:
+            return _EMBEDDING_MODEL
         try:
             from sentence_transformers import SentenceTransformer
             print(f"[RAG] Loading local embedding model '{_EMBEDDING_MODEL_NAME}'...")
@@ -112,6 +120,7 @@ def get_embedding_model():
         except Exception as e:
             print(f"[RAG] Failed to load SentenceTransformer: {e}")
             _EMBEDDING_MODEL = None
+            _EMBEDDING_LOAD_FAILED = True
     return _EMBEDDING_MODEL
 
 
@@ -128,7 +137,8 @@ def extract_text_from_pdf(file_bytes: bytes):
         )
         raise ValueError(
             "PDF processing is unavailable in the Python environment running the backend. "
-            "Install the backend dependencies from AI_tutor/backend/requirements.txt and restart the server."
+            "Start the backend with AI_tutor/backend/run_backend.ps1. If needed, install "
+            "requirements.txt using that same virtual environment and restart the server."
         ) from _PYMUPDF_IMPORT_ERROR
     
     try:

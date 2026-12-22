@@ -860,3 +860,121 @@ body, html, #root {
     color: white;
     padding: 10px;
 }
+.login-page {
+  background: linear-gradient(135deg, #fce7f3, #f9a8d4);
+  color: #501b38;
+}
+
+.login-page .login-header {
+  display: flex;
+  justify-content: center;
+}
+
+.login-page .logo-icon,
+.login-page .logo-text-orange,
+.login-page .create-account-text { color: #be185d; }
+.login-page .logo-text-white,
+.login-page .welcome-header,
+.login-page .demo-access-text { color: #701a45; }
+.login-page .login-container {
+  background: #fff5fa;
+  border-color: #f3a9cb;
+  box-shadow: 0 15px 40px rgba(131, 24, 67, 0.18);
+}
+.login-page .welcome-subtitle { color: #75465e; }
+.login-page .input-field-group label { color: #9d174d; }
+.login-page .input-field-group input {
+  background: #fff;
+  border-color: #e7a6c4;
+  color: #501b38;
+}
+.login-page .input-field-group input:focus {
+  border-color: #be185d;
+  box-shadow: 0 0 8px rgba(190, 24, 93, 0.25);
+}
+.login-page .signin-btn-container {
+  background: #be185d;
+  color: #86efac;
+  box-shadow: 0 4px 15px rgba(190, 24, 93, 0.25);
+}
+.login-page .signin-btn-container:hover { background: #9d174d; }
+
+.login-page .login-container,
+.login-page .login-container .welcome-header,
+.login-page .login-container .welcome-subtitle,
+.login-page .login-container .input-field-group label,
+.login-page .login-container .demo-access-text,
+.login-page .login-container .create-account-text {
+  color: #15803d;
+}
+
+.login-page .login-container .input-field-group input {
+  color: #c2410c;
+  -webkit-text-fill-color: #c2410c;
+}
+
+.login-page .login-container .input-field-group input::placeholder {
+  color: #c2410c;
+  opacity: 1;
+}
+
+.lesson-upload-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.lesson-upload-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #b98b45;
+  border-radius: 10px;
+  background: rgba(255, 193, 92, 0.1);
+  color: #ffe3a8;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.lesson-upload-button:hover:not(:disabled) {
+  background: rgba(255, 193, 92, 0.2);
+  border-color: #f5ba5b;
+  transform: translateY(-1px);
+}
+
+.lesson-upload-button:focus-visible {
+  outline: 2px solid #f5ba5b;
+  outline-offset: 3px;
+}
+
+.lesson-upload-button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.voice-upload-preview {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 12px;
+  border: 1px solid #b98b45;
+  border-radius: 10px;
+  color: #ffe3a8;
+  background: rgba(255, 193, 92, 0.08);
+  overflow-wrap: anywhere;
+}
+
+.voice-upload-preview audio { width: 100%; }
+.voice-upload-preview small { color: #cbd5e1; }
+.voice-upload-preview button { justify-self: start; cursor: pointer; }
+
+@media (max-width: 420px) {
+  .lesson-upload-options { grid-template-columns: 1fr; }
+}

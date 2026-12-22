@@ -19,6 +19,7 @@ from passlib.context import CryptContext
 import jwt
 from fastapi.responses import FileResponse
 from starlette.background import BackgroundTask
+from starlette.concurrency import run_in_threadpool
 from dotenv import load_dotenv
 
 logger = logging.getLogger(__name__)
@@ -1082,7 +1083,9 @@ async def upload_document(
         raise HTTPException(status_code=400, detail="File is too large. Please upload a file smaller than 25MB.")
 
     try:
-        res = process_and_store_document(user["id"], filename, content)
+        # PDF extraction, OCR and embedding generation are synchronous. Keep
+        # them off the event loop so other requests can proceed during upload.
+        res = await run_in_threadpool(process_and_store_document, user["id"], filename, content)
         return {
             "status": "success",
             "document_id": res["document_id"],

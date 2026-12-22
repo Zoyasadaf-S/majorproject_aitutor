@@ -8,7 +8,7 @@ import PracticeQuizzesPage from './components/PracticeQuizzesPage';
 import UserProfileDropdown from './components/UserProfileDropdown';
 import AdminDashboard from './components/AdminDashboard';
 
-const API = 'http://127.0.0.1:8000/api';
+const API = (process.env.REACT_APP_API_BASE_URL || `${window.location.protocol}//${window.location.hostname}:8000/api`).replace(/\/+$/, '');
 
 // VisualImage — fetches a real image from backend (Wikimedia/Wikipedia/Unsplash)
 // Shows attribution beneath the image. Renders nothing if no image found.
@@ -1016,11 +1016,39 @@ export default function App() {
 
   const [selectedFile, setSelectedFile] = useState(null); // { name, documentId }
   const [selectedImage, setSelectedImage] = useState(null); // { name, imageId }
+  const [selectedVoice, setSelectedVoice] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
 
   const fileInputRef = useRef(null);
   const imageInputRef = useRef(null);
+  const voiceInputRef = useRef(null);
+
+  useEffect(() => () => {
+    if (selectedVoice?.url) URL.revokeObjectURL(selectedVoice.url);
+  }, [selectedVoice]);
+
+  const openDocumentPicker = (accept) => {
+    if (!fileInputRef.current) return;
+    fileInputRef.current.accept = accept;
+    fileInputRef.current.click();
+  };
+
+  const handleVoiceUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+    if (!file.type.startsWith('audio/') && !/\.(wav|mp3|m4a|flac|ogg|webm)$/i.test(file.name)) {
+      setUploadError('Please choose an audio file.');
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      setUploadError('Please choose an audio file under 25 MB.');
+      return;
+    }
+    setUploadError('');
+    setSelectedVoice({ name: file.name, url: URL.createObjectURL(file) });
+  };
 
   // detectedLanguage is tracked via detectedLanguageRef (used by TTS, not JSX)
 
@@ -1640,9 +1668,16 @@ export default function App() {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadError('');
+    setSelectedFile(null);
     setIsUploading(true);
 
     const token = localStorage.getItem('cognilearn_token');
+    if (!token) {
+      setUploadError('Please sign in before uploading a document.');
+      setIsUploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
     const formData = new FormData();
     formData.append('file', file);
 
@@ -1658,11 +1693,13 @@ export default function App() {
       if (res.ok && data.document_id) {
         setSelectedFile({ name: file.name, documentId: data.document_id });
         setSelectedImage(null);
+      } else if (res.status === 401) {
+        setUploadError('Your session has expired. Please sign in again to upload a document.');
       } else {
-        setUploadError(data.detail || 'Failed to upload document');
+        setUploadError(typeof data.detail === 'string' ? data.detail : `Document upload failed (${res.status}). Please try again.`);
       }
     } catch (err) {
-      setUploadError('Upload failed. Please check network connection.');
+      setUploadError('Cannot reach the backend. Check that the API is running and its address is configured correctly.');
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -2425,6 +2462,7 @@ export default function App() {
     setTopic('');
     setSelectedFile(null);
     setSelectedImage(null);
+    setSelectedVoice(null);
     setUploadError('');
     setStreamError('');
     setAudioError('');
@@ -3006,7 +3044,7 @@ export default function App() {
                   />
                 </div>
 
-                <div style={{ display: 'flex', gap: '12px', marginBottom: '14px' }}>
+                <div className="lesson-upload-options">
                   <input
                     type="file"
                     ref={fileInputRef}
@@ -3021,51 +3059,36 @@ export default function App() {
                     accept="image/*"
                     style={{ display: 'none' }}
                   />
+                  <input type="file" ref={voiceInputRef} onChange={handleVoiceUpload} accept="audio/*,.m4a,.flac,.ogg,.webm" style={{ display: 'none' }} />
 
                   <button
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={() => openDocumentPicker('.pdf')}
                     disabled={isUploading}
-                    style={{
-                      flex: 1,
-                      padding: '10px 14px',
-                      borderRadius: '6px',
-                      backgroundColor: 'rgba(255, 230, 153, 0.08)',
-                      border: '1px solid rgba(255, 230, 153, 0.3)',
-                      color: '#ffe699',
-                      fontSize: '13px',
-                      fontWeight: '600',
-                      cursor: isUploading ? 'wait' : 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '8px'
-                    }}
+                    className="lesson-upload-button"
                   >
-                    <span>📄</span> {isUploading ? 'Uploading...' : 'Upload File'}
+                    <span>📄</span> Upload PDF
                   </button>
+
+                  <button className="lesson-upload-button" disabled={isUploading} onClick={() => openDocumentPicker('.docx')}><span>📝</span> Upload Doc</button>
+                  <button className="lesson-upload-button" disabled={isUploading} onClick={() => voiceInputRef.current?.click()}><span>🎤</span> Upload Voice</button>
 
                   <button
                     onClick={() => imageInputRef.current?.click()}
                     disabled={isUploading}
-                    style={{
-                      flex: 1,
-                      padding: '10px 14px',
-                      borderRadius: '6px',
-                      backgroundColor: 'rgba(255, 230, 153, 0.08)',
-                      border: '1px solid rgba(255, 230, 153, 0.3)',
-                      color: '#ffe699',
-                      fontSize: '13px',
-                      fontWeight: '600',
-                      cursor: isUploading ? 'wait' : 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '8px'
-                    }}
+                    className="lesson-upload-button"
                   >
                     <span>🖼️</span> {isUploading ? 'Uploading...' : 'Upload Image'}
                   </button>
                 </div>
+
+                {selectedVoice && (
+                  <div role="status" className="voice-upload-preview">
+                    <span>Voice preview: {selectedVoice.name}</span>
+                    <audio controls src={selectedVoice.url} style={{ display: 'block', maxWidth: '100%' }} />
+                    <button onClick={() => setSelectedVoice(null)}>Remove voice</button>
+                    <small>Audio stays in this browser and is not used to generate lessons.</small>
+                  </div>
+                )}
 
                 {(selectedFile || selectedImage) && (
                   <div style={{
